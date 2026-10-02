@@ -1,5 +1,7 @@
 # Distribution Release Prep
 
+> この文書は 2026-05-01 時点のメモで、現在の配布状況は README を参照してください。
+
 2026-05-01 時点の配布準備メモです。  
 対象は `Web / Android / macOS` です。
 

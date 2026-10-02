@@ -18,7 +18,7 @@ FRELOCATOR は、個人の自由時間を具体的な計画に落とし込み、
 - `WeeklyReport`
   1 週間の時間配分を振り返るレポート
 
-データ保存は端末内のみです（Android / Web は `shared_preferences`、macOS は `~/Library/Application Support/FRELOCATOR/data.json`）。macOS の JSON は `tools/hub`（Claude Code 向け MCP サーバー）と共有され、PC 上では Claude からタスクや計画を編集できます。端末間の同期（LAN / QR）は `docs/superpowers/specs/2026-09-08-frelocator-hub-sync-design.md` に沿って実装中です。Cloud sync、通知配信、アカウント機能、外部カレンダー連携はまだ実装していません。
+データ保存は端末内のみです（Android / Web は `shared_preferences`、macOS は `~/Library/Application Support/FRELOCATOR/data.json`）。macOS の JSON は `tools/hub`（Claude Code 向け MCP サーバー）と共有され、PC 上では Claude からタスクや計画を編集できます。端末間の同期（LAN / QR / ファイル）は `docs/superpowers/specs/2026-09-08-frelocator-hub-sync-design.md` に沿って実装済みです。Cloud sync、通知配信、アカウント機能、外部カレンダー連携はまだ実装していません。
 
 ### PC と同期
 
@@ -28,7 +28,8 @@ Android 版の設定画面から「PC と同期」を有効にすると、Claude
 - QR: ネットワークが分かれている場合、PC 側のローカルページ（`http://127.0.0.1:47821/.../qr`）が表示する QR コマをスマホのカメラで読み取り、PC のデータを取り込めます。
 - ファイル書き出し: スマホの「PC へ書き出す」で v2 JSON を共有シート経由でエクスポートし、PC 側は `import_file` ツール（または macOS 版アプリの「ファイルから取り込む」）で取り込みます。
 - 競合の記録と解決: 同じ項目を PC とスマホ（またはブラウザ）の両方で直していた場合、同期は今までどおり完了したうえで、採用されなかった方を「競合」として記録します。「設定 › PC と同期 › 競合」から一覧を開き、どちらの版を採用するか（あるいは現状のまま）をあとから選べます。採用した版は新しい編集として書き戻るので、次の同期で他の端末にも伝わります。競合レコードを知らない古いアプリはこのフィールドを落としますが、ハブ側は常に両者の和集合を保つため PC の記録は消えません。
-- macOS の MCP 案内: `tools/hub` を Claude Code の MCP サーバーとして起動すると、`sync_status` ツールでペアリング用 QR ページや接続状況を確認できます。詳しくは [tools/hub/README.md](tools/hub/README.md) を参照してください。
+- ブラウザ（PC）: ハブ自身が配信する Web 版を、`sync_status` が返す URL で開くと、PC の `data.json` をブラウザから直接編集できます。
+- macOS の MCP 案内: `tools/hub` を Claude Code の MCP サーバーとして起動すると、全 43 個の MCP ツールでタスク・カテゴリ・日次計画を編集でき、`sync_status` ツールでペアリング用 QR ページや接続状況を確認できます。詳しくは [tools/hub/README.md](tools/hub/README.md) を参照してください。
 
 ## 現在の状況
 
@@ -37,6 +38,8 @@ Android 版の設定画面から「PC と同期」を有効にすると、Claude
 - `macOS`
 - `Web`
 - `Android`
+
+Web 版は https://app.frelocator.riumu.net/ で公開しています。Android は署名済みの aab を版 8（1.0.0+8）までビルドしています。
 
 直近では以下の確認を通しています。
 
@@ -68,6 +71,7 @@ Android 版の設定画面から「PC と同期」を有効にすると、Claude
 - Category settings
 - DailyPlan
 - WeeklyReport
+- PC と同期（ペアリング、QR 受信、競合の一覧・詳細）
 
 ### 主な実装済み機能
 
@@ -83,10 +87,11 @@ Android 版の設定画面から「PC と同期」を有効にすると、Claude
 - 日 / 枠 / 予定単位での複製
 - 前週 / 今週 / 翌週を切り替える週次集計
 - `shared_preferences` によるローカル保存
+- PC との同期（MCP ハブ、LAN 同期、QR、ファイルの書き出し / 取り込み、競合の記録と解決）
 
 ### 現在の制約
 
-- ローカル保存のみ
+- ローカル保存のみ（クラウド保存なし。PC との同期は LAN / QR / ファイル経由）
 - アカウント機能なし
 - 通知機能は未実装
 - Google ログインなし
@@ -112,6 +117,7 @@ Android 版の設定画面から「PC と同期」を有効にすると、Claude
 - `task_master/`
 - `daily_plan/`
 - `weekly_report/`
+- `sync/`
 
 主なルーティング:
 
@@ -120,6 +126,7 @@ Android 版の設定画面から「PC と同期」を有効にすると、Claude
 - `/categories`
 - `/daily-plan`
 - `/weekly-report`
+- `/sync`（`/sync/pair`、`/sync/qr`、`/sync/conflicts`）
 
 ## プロジェクト構成
 
@@ -131,8 +138,10 @@ lib/
     task_master/
     daily_plan/
     weekly_report/
+    sync/
 docs/
 test/
+tools/hub/
 web/
 android/
 macos/
@@ -203,7 +212,7 @@ flutter build appbundle
 
 - Android package ID: `net.riumu.frelocator`
 - macOS bundle ID: `net.riumu.frelocator`
-- Web target: `app.frelocator.riumu.net`
+- Web: `app.frelocator.riumu.net`（公開中）
 - Android release signing はローカル `android/key.properties` で設定
 - Web サポートページ:
   - `/privacy.html`
