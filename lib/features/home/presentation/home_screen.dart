@@ -709,20 +709,25 @@ class _QuickActions extends StatelessWidget {
 
   final _actions = const [
     _Action(
-      glyph: '時',
+      icon: Icons.schedule_rounded,
       label: '日次計画を開く',
       sub: '自由時間枠の追加・編集',
       route: '/daily-plan',
     ),
-    _Action(glyph: '任', label: 'タスク一覧を開く', sub: 'タスクを登録・編集する', route: '/tasks'),
     _Action(
-      glyph: '報',
+      icon: Icons.checklist_rounded,
+      label: 'タスク一覧を開く',
+      sub: 'タスクを登録・編集する',
+      route: '/tasks',
+    ),
+    _Action(
+      icon: Icons.bar_chart_rounded,
       label: '週次レポートを見る',
       sub: '今週の振り返り',
       route: '/weekly-report',
     ),
     _Action(
-      glyph: '設',
+      icon: Icons.label_outline_rounded,
       label: 'カテゴリ設定を開く',
       sub: 'カテゴリを管理する',
       route: '/categories',
@@ -769,12 +774,12 @@ class _QuickActions extends StatelessWidget {
 
 class _Action {
   const _Action({
-    required this.glyph,
+    required this.icon,
     required this.label,
     required this.sub,
     required this.route,
   });
-  final String glyph;
+  final IconData icon;
   final String label;
   final String sub;
   final String route;
@@ -805,14 +810,7 @@ class _ActionRow extends StatelessWidget {
                     borderRadius: BorderRadius.circular(9),
                   ),
                   alignment: Alignment.center,
-                  child: Text(
-                    action.glyph,
-                    style: japaneseSerifTextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.clayInk,
-                    ),
-                  ),
+                  child: Icon(action.icon, size: 18, color: AppColors.clayInk),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
