@@ -223,3 +223,9 @@ flutter build appbundle
 - デフォルトブランチは `main`
 - 現在は private repository 前提
 - keystore、パスワード、個人スケジュール、環境依存の秘密情報はコミットしない
+
+## ライセンス
+
+© 2026 torifo. All rights reserved.
+
+無断での利用・改変・再配布はできません。
