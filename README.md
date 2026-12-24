@@ -39,7 +39,7 @@ Android 版の設定画面から「PC と同期」を有効にすると、Claude
 - `Web`
 - `Android`
 
-Web 版は https://app.frelocator.riumu.net/ で公開しています。Android は署名済みの aab を版 8（1.0.0+8）までビルドしています。
+Web 版は https://app.frelocator.riumu.net/ で公開しています。Android は署名済みの aab までビルドしています。
 
 直近では以下の確認を通しています。
 
@@ -221,7 +221,6 @@ flutter build appbundle
 ## リポジトリ運用メモ
 
 - デフォルトブランチは `main`
-- 現在は private repository 前提
 - keystore、パスワード、個人スケジュール、環境依存の秘密情報はコミットしない
 
 ## ライセンス
