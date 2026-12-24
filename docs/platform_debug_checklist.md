@@ -2,7 +2,7 @@
 
 このドキュメントは `macOS / Web / Android` での起動方法と、各プラットフォームで優先して確認するデバッグ観点をまとめたものです。
 
-共通の進め方は [debug_flow.md](/Users/akito-shoji/dev/app/frelocator/docs/debug_flow.md) を参照し、機能単位の確認項目は [feature_checklist.md](/Users/akito-shoji/dev/app/frelocator/docs/feature_checklist.md) を使います。
+共通の進め方は [debug_flow.md](debug_flow.md) を参照し、機能単位の確認項目は [feature_checklist.md](feature_checklist.md) を使います。
 
 ## 事前確認
 
@@ -93,7 +93,7 @@ flutter build web
 
 ### 補足
 
-Chrome 接続トラブルの切り分けは [troubleshooting_flutter_web_chrome.md](/Users/akito-shoji/dev/app/frelocator/docs/troubleshooting_flutter_web_chrome.md) を参照します。
+Chrome 接続トラブルの切り分けは [troubleshooting_flutter_web_chrome.md](troubleshooting_flutter_web_chrome.md) を参照します。
 
 ## Android
 
@@ -156,7 +156,7 @@ flutter build appbundle
 
 ### 補足
 
-署名や `aab` 生成の情報は [android_release_signing.md](/Users/akito-shoji/dev/app/frelocator/docs/android_release_signing.md) を参照します。
+署名や `aab` 生成の情報は [android_release_signing.md](android_release_signing.md) を参照します。
 
 ## 推奨確認順
 

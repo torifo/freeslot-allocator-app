@@ -1,6 +1,6 @@
 # Flutter未経験のフルスタック開発者向け開発ガイド
 
-このドキュメントは [flutter_development_flow.md](/Users/akito-shoji/dev/app/frelocator/docs/flutter_development_flow.md) を実行に移すための補助ガイドである。
+このドキュメントは [flutter_development_flow.md](flutter_development_flow.md) を実行に移すための補助ガイドである。
 
 対象は次のような開発者を想定する。
 

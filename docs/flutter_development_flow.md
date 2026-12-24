@@ -4,7 +4,7 @@
 
 プロジェクト敬称は **Frelocator（フリロケーター）** とする。
 
-Flutter未経験のフルスタック開発者向けには、実作業の入口を補うガイドとして [flutter_onboarding_for_fullstack_developer.md](/Users/akito-shoji/dev/app/frelocator/docs/flutter_onboarding_for_fullstack_developer.md) も参照すること。
+Flutter未経験のフルスタック開発者向けには、実作業の入口を補うガイドとして [flutter_onboarding_for_fullstack_developer.md](flutter_onboarding_for_fullstack_developer.md) も参照すること。
 
 ## 補足: プロジェクト名とリポジトリ名
 
