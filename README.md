@@ -99,7 +99,6 @@ Web 版は https://app.frelocator.riumu.net/ で公開しています。Android 
 
 ### 今後の想定
 
-- 通知機能は今後実装予定
 - アカウント機能は作らない方針
 - ただし、端末変更時のための引き継ぎ機能は追加したい
 
@@ -133,12 +132,14 @@ Web 版は https://app.frelocator.riumu.net/ で公開しています。Android 
 ```text
 lib/
   app/
+  core/
   features/
     home/
     task_master/
     daily_plan/
     weekly_report/
     sync/
+  services/
 docs/
 test/
 tools/hub/
