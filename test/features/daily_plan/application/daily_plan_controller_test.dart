@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frelocator/core/hlc.dart';
 import 'package:frelocator/core/sync_meta.dart';
@@ -191,6 +192,124 @@ void main() {
           ),
         ),
         throwsA(isA<DailyPlanValidationException>()),
+      );
+    });
+
+    Future<ProviderContainer> loaded([DailyPlanStateData? state]) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'daily_plan_state_v1': (state ?? _sampleState()).encode(),
+      });
+      final container = await testContainer();
+      addTearDown(container.dispose);
+      await container.read(dailyPlanControllerProvider.future);
+      return container;
+    }
+
+    // 07:00-08:00, holding plans at 07:00 and 07:30.
+    FreeTimeSlot morning(DateTime startAt, DateTime endAt) => FreeTimeSlot(
+      id: 'slot-source-1',
+      dailyPlanId: 'plan-source',
+      startAt: startAt,
+      endAt: endAt,
+      label: '朝活',
+    );
+
+    test('refuses to cut a slot shorter than its plans', () async {
+      final container = await loaded();
+      final notifier = container.read(dailyPlanControllerProvider.notifier);
+
+      await expectLater(
+        notifier.upsertSlot(
+          morning(DateTime(2026, 4, 18, 7), DateTime(2026, 4, 18, 7, 45)),
+        ),
+        throwsA(isA<DailyPlanValidationException>()),
+      );
+      final state = container.read(dailyPlanControllerProvider).requireValue;
+      expect(
+        state.slots.firstWhere((item) => item.id == 'slot-source-1').endAt,
+        DateTime(2026, 4, 18, 8),
+      );
+    });
+
+    test('a slot moved as a whole takes its plans along', () async {
+      final container = await loaded();
+      final notifier = container.read(dailyPlanControllerProvider.notifier);
+
+      await notifier.upsertSlot(
+        morning(DateTime(2026, 4, 18, 13), DateTime(2026, 4, 18, 14)),
+      );
+
+      final state = container.read(dailyPlanControllerProvider).requireValue;
+      final plans = state.assignmentsForSlot('slot-source-1');
+      expect(plans.map((item) => item.startAt), <DateTime>[
+        DateTime(2026, 4, 18, 13),
+        DateTime(2026, 4, 18, 13, 30),
+      ]);
+      expect(plans.last.endAt, DateTime(2026, 4, 18, 14));
+      // Peers only take a change that carries a newer clock.
+      expect(plans.first.meta.migrated, isFalse);
+    });
+
+    test('a longer slot leaves its plans where they are', () async {
+      final container = await loaded();
+      final notifier = container.read(dailyPlanControllerProvider.notifier);
+
+      await notifier.upsertSlot(
+        morning(DateTime(2026, 4, 18, 6), DateTime(2026, 4, 18, 9)),
+      );
+
+      final state = container.read(dailyPlanControllerProvider).requireValue;
+      expect(
+        state.assignmentsForSlot('slot-source-1').first.startAt,
+        DateTime(2026, 4, 18, 7),
+      );
+    });
+
+    test('refuses a slot that runs into the next day\'s', () async {
+      final container = await loaded();
+      final notifier = container.read(dailyPlanControllerProvider.notifier);
+      FreeTimeSlot lateNight(DateTime endAt) => FreeTimeSlot(
+        id: 'slot-night',
+        dailyPlanId: 'plan-eve',
+        startAt: DateTime(2026, 4, 19, 22),
+        endAt: endAt,
+        label: '夜ふかし',
+      );
+
+      await expectLater(
+        notifier.upsertSlot(lateNight(DateTime(2026, 4, 20, 9, 30))),
+        throwsA(
+          isA<DailyPlanValidationException>().having(
+            (error) => error.message,
+            'message',
+            '4/20 から始まる自由時間枠と重複しています。',
+          ),
+        ),
+      );
+      await notifier.upsertSlot(lateNight(DateTime(2026, 4, 20, 9)));
+    });
+
+    test('a slot that already overlaps can still be renamed', () async {
+      final sample = _sampleState();
+      final night = FreeTimeSlot(
+        id: 'slot-night',
+        dailyPlanId: 'plan-source',
+        startAt: DateTime(2026, 4, 19, 22),
+        endAt: DateTime(2026, 4, 20, 9, 30),
+        label: '夜ふかし',
+      );
+      final container = await loaded(
+        sample.copyWith(slots: <FreeTimeSlot>[...sample.slots, night]),
+      );
+
+      await container
+          .read(dailyPlanControllerProvider.notifier)
+          .upsertSlot(night.copyWith(label: '夜の作業'));
+
+      final state = container.read(dailyPlanControllerProvider).requireValue;
+      expect(
+        state.slots.firstWhere((item) => item.id == 'slot-night').label,
+        '夜の作業',
       );
     });
   });

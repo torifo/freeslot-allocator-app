@@ -19,6 +19,8 @@ void validateFreeTimeSlot(FreeTimeSlot slot) {
   }
 }
 
+/// [existingSlots] spans every day: a slot running past midnight shares hours
+/// with the next day's.
 void validateFreeTimeSlotAgainstPlan({
   required FreeTimeSlot slot,
   required Iterable<FreeTimeSlot> existingSlots,
@@ -32,9 +34,47 @@ void validateFreeTimeSlotAgainstPlan({
         slot.startAt.isBefore(current.endAt) &&
         slot.endAt.isAfter(current.startAt);
     if (overlaps) {
-      throw const DailyPlanValidationException('自由時間枠どうしが重複しています。');
+      throw DailyPlanValidationException(
+        current.dailyPlanId == slot.dailyPlanId
+            ? '自由時間枠どうしが重複しています。'
+            // The other slot is not on the screen the user is looking at.
+            : '${current.startAt.month}/${current.startAt.day} から始まる自由時間枠と重複しています。',
+      );
     }
   }
+}
+
+/// The plans that have to move when a slot goes from [previous] to [slot].
+///
+/// None while they all still fit. A slot moved as a whole takes its plans
+/// along; one cut shorter than its plans is refused.
+List<SlotTaskAssignment> assignmentsMovingWithSlot({
+  required FreeTimeSlot previous,
+  required FreeTimeSlot slot,
+  required List<SlotTaskAssignment> assignments,
+}) {
+  bool fits(SlotTaskAssignment item) =>
+      !item.startAt.isBefore(slot.startAt) && !item.endAt.isAfter(slot.endAt);
+
+  if (assignments.every(fits)) {
+    return const <SlotTaskAssignment>[];
+  }
+  final shift = slot.startAt.difference(previous.startAt);
+  if (shift == slot.endAt.difference(previous.endAt)) {
+    final moved = [
+      for (final item in assignments)
+        item.copyWith(
+          startAt: item.startAt.add(shift),
+          endAt: item.endAt.add(shift),
+        ),
+    ];
+    if (moved.every(fits)) {
+      return moved;
+    }
+  }
+  throw const DailyPlanValidationException(
+    '枠からはみ出す予定があります。先に予定の時間を直すか、別の枠へ移してください。',
+  );
 }
 
 List<FreeTimeSlot> sortSlots(Iterable<FreeTimeSlot> slots) {

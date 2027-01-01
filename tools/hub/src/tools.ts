@@ -786,7 +786,7 @@ export class HubTools {
     const end = String(slot.endAt);
     if (!(start < end)) throw new ToolError(`slot ${slot.id} must end after it starts`);
     for (const other of live(doc.dailyPlan.slots)) {
-      if (other.id === slot.id || other.dailyPlanId !== slot.dailyPlanId) continue;
+      if (other.id === slot.id) continue;
       if (overlaps(start, end, String(other.startAt), String(other.endAt))) {
         throw new ToolError(`slot ${slot.id} overlaps slot ${other.id}`);
       }

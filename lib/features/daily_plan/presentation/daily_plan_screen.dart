@@ -349,7 +349,7 @@ class _DailyPlanScreenState extends ConsumerState<DailyPlanScreen> {
             await ref
                 .read(dailyPlanControllerProvider.notifier)
                 .upsertSlot(slot);
-          });
+          }, overDialog: true);
         },
       ),
     );
@@ -382,7 +382,7 @@ class _DailyPlanScreenState extends ConsumerState<DailyPlanScreen> {
             await ref
                 .read(dailyPlanControllerProvider.notifier)
                 .upsertAssignment(assignment);
-          });
+          }, overDialog: true);
         },
       ),
     );
@@ -454,20 +454,39 @@ class _DailyPlanScreenState extends ConsumerState<DailyPlanScreen> {
     await preferences.setString(_timelineViewModeKey, mode.storageKey);
   }
 
-  Future<bool> _runWithErrorHandling(Future<void> Function() action) async {
+  Future<bool> _runWithErrorHandling(
+    Future<void> Function() action, {
+    bool overDialog = false,
+  }) async {
     try {
       await action();
       return true;
     } on DailyPlanValidationException catch (error) {
-      _showMessage(error.message);
+      _showMessage(error.message, overDialog: overDialog);
     } catch (_) {
-      _showMessage(saveFailureMessage);
+      _showMessage(saveFailureMessage, overDialog: overDialog);
     }
     return false;
   }
 
-  void _showMessage(String message) {
+  void _showMessage(String message, {bool overDialog = false}) {
     if (!mounted) {
+      return;
+    }
+    if (overDialog) {
+      // A snack bar would sit dimmed behind the open dialog.
+      showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          content: Text(message),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('閉じる'),
+            ),
+          ],
+        ),
+      );
       return;
     }
     ScaffoldMessenger.of(
@@ -847,6 +866,11 @@ class _DailyTimelineSectionState extends State<_DailyTimelineSection> {
             ),
             const SizedBox(height: 12),
             SegmentedButton<_TimelineViewMode>(
+              // Full width, so the segments are not sized from their text: on the
+              // web Flutter keeps the width measured before the Japanese font
+              // arrived, which cut the labels off.
+              expandedInsets: EdgeInsets.zero,
+              showSelectedIcon: false,
               segments: _TimelineViewMode.values
                   .map(
                     (mode) => ButtonSegment<_TimelineViewMode>(
@@ -1679,6 +1703,7 @@ class _DuplicatePlanDialogState extends State<_DuplicatePlanDialog> {
             const Text('複製先に既存計画があります'),
             const SizedBox(height: 8),
             SegmentedButton<_DuplicateMergeMode>(
+              expandedInsets: EdgeInsets.zero,
               segments: const <ButtonSegment<_DuplicateMergeMode>>[
                 ButtonSegment<_DuplicateMergeMode>(
                   value: _DuplicateMergeMode.append,

@@ -279,10 +279,7 @@ class DailyPlanController extends AsyncNotifier<DailyPlanStateData> {
         endAt: shiftDateTimeByDays(slot.endAt, dayOffset),
         meta: copyMeta,
       );
-      validateFreeTimeSlotAgainstPlan(
-        slot: copiedSlot,
-        existingSlots: slots.where((item) => item.dailyPlanId == targetPlan.id),
-      );
+      validateFreeTimeSlotAgainstPlan(slot: copiedSlot, existingSlots: slots);
       takenIds.add(copiedSlot.id);
       slotIdMap[slot.id] = copiedSlot.id;
       slots.add(copiedSlot);
@@ -359,16 +356,30 @@ class DailyPlanController extends AsyncNotifier<DailyPlanStateData> {
 
   Future<void> _upsertSlot(FreeTimeSlot slot) async {
     final current = _current;
-    validateFreeTimeSlotAgainstPlan(
-      slot: slot,
-      existingSlots: current.slots.where(
-        (item) => item.dailyPlanId == slot.dailyPlanId,
-      ),
-    );
     final slots = List<FreeTimeSlot>.from(current.slots);
     final index = slots.indexWhere((item) => item.id == slot.id);
+    final previous = index >= 0 ? slots[index] : null;
+    var moving = const <SlotTaskAssignment>[];
+    // Only changed times are checked, so a slot saved before these rules can
+    // still be renamed.
+    if (previous == null ||
+        !previous.startAt.isAtSameMomentAs(slot.startAt) ||
+        !previous.endAt.isAtSameMomentAs(slot.endAt)) {
+      validateFreeTimeSlotAgainstPlan(slot: slot, existingSlots: slots);
+      if (previous != null) {
+        moving = assignmentsMovingWithSlot(
+          previous: previous,
+          slot: slot,
+          assignments: current.assignmentsForSlot(slot.id),
+        );
+      }
+    }
     final clock = await _device.next();
     final nowUtc = DateTime.now().toUtc();
+    final moved = <String, SlotTaskAssignment>{
+      for (final item in moving)
+        item.id: item.copyWith(meta: item.meta.touch(clock, nowUtc)),
+    };
     final stamped = slot.copyWith(
       meta: index >= 0
           ? slots[index].meta.touch(clock, nowUtc)
@@ -383,6 +394,9 @@ class DailyPlanController extends AsyncNotifier<DailyPlanStateData> {
     await _persist(
       current.copyWith(
         slots: sortSlots(slots),
+        assignments: <SlotTaskAssignment>[
+          for (final item in current.assignments) moved[item.id] ?? item,
+        ],
         deletedSlots: withoutTombstonesFor(current.deletedSlots, <String>[
           slot.id,
         ]),

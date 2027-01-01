@@ -131,6 +131,14 @@ describe('daily plan', () => {
     })).rejects.toThrow(/end after it starts/);
   });
 
+  it('rejects a slot that runs into the next day\'s', async () => {
+    await tools.addFreeSlot(slotArgs());
+    await expect(tools.addFreeSlot({
+      date: '2026-09-08',
+      startAt: '2026-09-08T22:00:00+09:00', endAt: '2026-09-09T11:00:00+09:00',
+    })).rejects.toThrow(/overlaps/);
+  });
+
   it('rejects overlapping assignments in one slot', async () => {
     const slot = await tools.addFreeSlot(slotArgs());
     const task = await tools.addTask({ title: 'read', kind: 'want_to_do' });
