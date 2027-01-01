@@ -433,6 +433,31 @@ void main() {
     });
   });
 
+  group('nextAssignmentStart', () {
+    final slotStart = DateTime(2026, 9, 4, 9);
+    final slotEnd = DateTime(2026, 9, 4, 12);
+    DateTime next(List<DateTime> ends) => nextAssignmentStart(
+      slotStart: slotStart,
+      slotEnd: slotEnd,
+      assignedEnds: ends,
+    );
+
+    test('is the slot start while the slot is empty', () {
+      expect(next(const []), slotStart);
+    });
+
+    test('is the end of the last assignment, whatever their order', () {
+      expect(
+        next([DateTime(2026, 9, 4, 11), DateTime(2026, 9, 4, 10)]),
+        DateTime(2026, 9, 4, 11),
+      );
+    });
+
+    test('falls back to the slot start when there is no room left', () {
+      expect(next([slotEnd]), slotStart);
+    });
+  });
+
   group('assignmentEndForEstimate', () {
     final slotEnd = DateTime(2026, 4, 18, 18);
 

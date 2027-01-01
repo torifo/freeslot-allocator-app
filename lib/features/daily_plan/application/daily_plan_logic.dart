@@ -329,6 +329,22 @@ DateTime assignmentEndForEstimate({
   return end.isAfter(slotEnd) ? slotEnd : end;
 }
 
+/// Where a new assignment should start: right after the last one in the slot.
+///
+/// The slot's own start was always taken before, so adding a second plan was
+/// refused as an overlap. A slot with no room left falls back to its start.
+DateTime nextAssignmentStart({
+  required DateTime slotStart,
+  required DateTime slotEnd,
+  required Iterable<DateTime> assignedEnds,
+}) {
+  final next = assignedEnds.fold(
+    slotStart,
+    (latest, end) => end.isAfter(latest) ? end : latest,
+  );
+  return next.isBefore(slotEnd) ? next : slotStart;
+}
+
 /// Free minutes that nothing has been assigned to yet. Never negative: an
 /// over-booked day is 「残り 0 分」, not a minus sign the user has to decode.
 int remainingFreeMinutes({

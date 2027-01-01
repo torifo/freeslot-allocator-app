@@ -360,10 +360,21 @@ class _DailyPlanScreenState extends ConsumerState<DailyPlanScreen> {
     required TaskMasterStateData taskMasterData,
     SlotTaskAssignment? existing,
   }) async {
+    final assigned =
+        ref
+            .read(dailyPlanControllerProvider)
+            .value
+            ?.assignmentsForSlot(slot.id) ??
+        const <SlotTaskAssignment>[];
     await showDialog<void>(
       context: context,
       builder: (context) => _AssignmentEditDialog(
         slot: slot,
+        newStartAt: nextAssignmentStart(
+          slotStart: slot.startAt,
+          slotEnd: slot.endAt,
+          assignedEnds: assigned.map((assignment) => assignment.endAt),
+        ),
         taskMasterData: taskMasterData,
         initialAssignment: existing,
         onSave: (assignment) async {
@@ -2242,12 +2253,14 @@ class _NumberPickerColumn extends StatelessWidget {
 class _AssignmentEditDialog extends StatefulWidget {
   const _AssignmentEditDialog({
     required this.slot,
+    required this.newStartAt,
     required this.taskMasterData,
     required this.onSave,
     this.initialAssignment,
   });
 
   final FreeTimeSlot slot;
+  final DateTime newStartAt;
   final TaskMasterStateData taskMasterData;
   final SlotTaskAssignment? initialAssignment;
   final Future<bool> Function(SlotTaskAssignment assignment) onSave;
@@ -2270,7 +2283,7 @@ class _AssignmentEditDialogState extends State<_AssignmentEditDialog> {
   void initState() {
     super.initState();
     final initial = widget.initialAssignment;
-    final defaultStart = initial?.startAt ?? widget.slot.startAt;
+    final defaultStart = initial?.startAt ?? widget.newStartAt;
     final firstTask = initial == null
         ? widget.taskMasterData.tasks.firstOrNull
         : null;
@@ -2300,6 +2313,33 @@ class _AssignmentEditDialogState extends State<_AssignmentEditDialog> {
     _endTime = TimeOfDay.fromDateTime(defaultEnd);
     _startNextDay = !_isSameDay(defaultStart, widget.slot.startAt);
     _endNextDay = !_isSameDay(defaultEnd, widget.slot.startAt);
+  }
+
+  DateTime get _startAt => _combine(
+    widget.slot.startAt.add(Duration(days: _startNextDay ? 1 : 0)),
+    _startTime,
+  );
+
+  DateTime get _endAt => _combine(
+    widget.slot.startAt.add(Duration(days: _endNextDay ? 1 : 0)),
+    _endTime,
+  );
+
+  /// Moves the start and lets the end follow with the same length. Leaving the
+  /// end behind made the save refuse a plan that ended before it began.
+  void _moveStart({TimeOfDay? time, bool? nextDay}) {
+    final length = _endAt.difference(_startAt).inMinutes;
+    setState(() {
+      _startTime = time ?? _startTime;
+      _startNextDay = nextDay ?? _startNextDay;
+      final end = assignmentEndForEstimate(
+        start: _startAt,
+        estimatedMinutes: length,
+        slotEnd: widget.slot.endAt,
+      );
+      _endTime = TimeOfDay.fromDateTime(end);
+      _endNextDay = !_isSameDay(end, widget.slot.startAt);
+    });
   }
 
   @override
@@ -2352,14 +2392,8 @@ class _AssignmentEditDialogState extends State<_AssignmentEditDialog> {
                   _titleController.text = task.title;
                   // Choosing the source task is also choosing how long it
                   // takes; the end used to stay on whatever it was (I-2).
-                  final start = _combine(
-                    widget.slot.startAt.add(
-                      Duration(days: _startNextDay ? 1 : 0),
-                    ),
-                    _startTime,
-                  );
                   final end = assignmentEndForEstimate(
-                    start: start,
+                    start: _startAt,
                     estimatedMinutes: task.estimatedMinutes,
                     slotEnd: widget.slot.endAt,
                   );
@@ -2383,7 +2417,7 @@ class _AssignmentEditDialogState extends State<_AssignmentEditDialog> {
                 initialTime: _startTime,
               );
               if (picked != null) {
-                setState(() => _startTime = picked);
+                _moveStart(time: picked);
               }
             },
           ),
@@ -2391,7 +2425,7 @@ class _AssignmentEditDialogState extends State<_AssignmentEditDialog> {
             contentPadding: EdgeInsets.zero,
             title: const Text('開始は翌日'),
             value: _startNextDay,
-            onChanged: (value) => setState(() => _startNextDay = value),
+            onChanged: (value) => _moveStart(nextDay: value),
           ),
           _TimeRow(
             label: '終了',
@@ -2449,18 +2483,6 @@ class _AssignmentEditDialogState extends State<_AssignmentEditDialog> {
                     return;
                   }
 
-                  final startAt = _combine(
-                    widget.slot.startAt.add(
-                      Duration(days: _startNextDay ? 1 : 0),
-                    ),
-                    _startTime,
-                  );
-                  final endAt = _combine(
-                    widget.slot.startAt.add(
-                      Duration(days: _endNextDay ? 1 : 0),
-                    ),
-                    _endTime,
-                  );
                   setState(() => _isSaving = true);
                   final bool saved;
                   try {
@@ -2476,8 +2498,8 @@ class _AssignmentEditDialogState extends State<_AssignmentEditDialog> {
                             ? task.title
                             : _titleController.text.trim(),
                         taskKind: task.kind,
-                        startAt: startAt,
-                        endAt: endAt,
+                        startAt: _startAt,
+                        endAt: _endAt,
                         sortOrder: widget.initialAssignment?.sortOrder ?? 0,
                         categoryId: task.categoryId,
                         categoryName: _categoryName(task),

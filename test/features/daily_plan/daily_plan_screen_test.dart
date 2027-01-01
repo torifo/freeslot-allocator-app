@@ -138,6 +138,29 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('adding to a busy slot starts after its last plan', (
+    tester,
+  ) async {
+    await pump(tester, _stateWith(assignments: 2));
+    final add = find.text('この枠に予定を追加');
+    await tester.ensureVisible(add);
+    await tester.pumpAndSettle();
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+
+    final dialog = find.byType(AlertDialog);
+    final context = tester.element(dialog);
+    for (final time in const [
+      TimeOfDay(hour: 10, minute: 0),
+      TimeOfDay(hour: 10, minute: 30),
+    ]) {
+      expect(
+        find.descendant(of: dialog, matching: find.text(time.format(context))),
+        findsOneWidget,
+      );
+    }
+  });
+
   testWidgets('the drop zones stay out of the way while nothing is dragging', (
     tester,
   ) async {
