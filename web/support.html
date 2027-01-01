@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="FRELOCATOR support information">
+  <meta name="description" content="FRELOCATOR（フリロケ）のよくある質問と、不具合の知らせ方です。">
   <meta name="theme-color" content="#CA6E44">
-  <title>Support | FRELOCATOR</title>
+  <link rel="canonical" href="https://app.frelocator.riumu.net/support.html">
+  <title>サポート｜FRELOCATOR（フリロケ）</title>
   <style>
     :root {
       color-scheme: light;
@@ -13,6 +14,7 @@
       --card: #fdf7ed;
       --text: #2e1d0e;
       --muted: #6b4e33;
+      --button: #a8522c;
       --line: #e0cca8;
       --accent: #ca6e44;
     }
@@ -87,59 +89,68 @@
       color: var(--accent);
       font-weight: 700;
     }
+  
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      margin: 20px 0;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 46px;
+      padding: 0 22px;
+      border-radius: 12px;
+      background: var(--button);
+      color: #fff;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    ol {
+      padding-left: 22px;
+    }
   </style>
 </head>
 <body>
   <main>
     <div class="card">
       <p class="eyebrow">FRELOCATOR</p>
-      <h1>Support</h1>
-      <p>Last updated: 2026-09-04</p>
-
+      <h1>サポート</h1>
+      <p>最終更新日: 2027-01-01</p>
       <p>
-        FRELOCATOR is a planning app for organizing tasks, daily schedules, and
-        weekly reviews.
+        使い方は<a href="/about.html">はじめての方へ</a>に書いています。
       </p>
 
-      <h2>What to include in a support request</h2>
-      <ul>
-        <li>Platform: Web, Android, or macOS</li>
-        <li>App version</li>
-        <li>What you expected to happen</li>
-        <li>What actually happened</li>
-        <li>Steps to reproduce the issue</li>
-      </ul>
-
-      <h2>Current scope</h2>
+      <h2>不具合を見つけたら</h2>
       <p>
-        The current app stores planning data locally on the device. If data appears
-        to be missing, first check whether the app data was cleared or the app was
-        reinstalled on that device.
-      </p>
-
-      <h2>FAQ</h2>
-      <ul>
-        <li>
-          同期できない場合は、スマホと PC が同じ Wi-Fi に接続されているか、PC で
-          Claude Code（ハブ）が起動しているかを確認し、うまくいかなければアプリの
-          設定画面からペアリングをやり直してください。
-        </li>
-      </ul>
-
-      <h2>Contact</h2>
-      <p>
-        Email: <a href="mailto:progbot.clover@gmail.com">progbot.clover@gmail.com</a>
+        <a href="mailto:progbot.clover@gmail.com?subject=FRELOCATOR%20%E3%81%AE%E4%B8%8D%E5%85%B7%E5%90%88&body=%E2%80%BB%20%E5%88%86%E3%81%8B%E3%82%8B%E6%89%80%E3%81%A0%E3%81%91%E3%81%A7%E5%A4%A7%E4%B8%88%E5%A4%AB%E3%81%A7%E3%81%99%E3%80%82%0A%0A%E8%B5%B7%E3%81%8D%E3%81%9F%E3%81%93%E3%81%A8%EF%BC%9A%0A%0A%E3%81%9D%E3%81%AE%E5%89%8D%E3%81%AB%E3%81%97%E3%81%9F%E3%81%93%E3%81%A8%EF%BC%9A%0A%0A%E3%81%8A%E4%BD%BF%E3%81%84%E3%81%AE%E7%AB%AF%E6%9C%AB%E3%81%A8%E3%83%96%E3%83%A9%E3%82%A6%E3%82%B6%EF%BC%9A%0A">メールで知らせる</a>か、GitHub を使っている方は<a href="https://github.com/torifo/freeslot-allocator-app/issues/new?template=bug.yml">不具合の報告</a>へ書いてください。起きたことと、その前にしたことだけで十分です。確かめて直します。
       </p>
       <p>
-        Replies are sent from the same address. Please include the details listed
-        above so the issue can be reproduced.
+        ご要望もメールで受け付けています。すべてには応えられませんが、目を通します。宛先は <a href="mailto:progbot.clover@gmail.com">progbot.clover@gmail.com</a> です。
       </p>
 
-      <h2>Privacy</h2>
+      <h2>よくある質問</h2>
+      <h3>登録やお金は必要ですか？</h3>
+      <p>どちらもいりません。無料で使えます。</p>
+
+      <h3>記録が消えてしまいました</h3>
       <p>
-        Privacy details are available on the <a href="/privacy.html">privacy
-        policy page</a>.
+        記録は、お使いの端末の中だけにあります。ブラウザのデータやアプリのデータを消すと、記録も消えます。こちらで預かっていないため、元に戻すことはできません。
       </p>
+
+      <h3>スマホとパソコンで同じ記録を見られますか？</h3>
+      <p>
+        ブラウザ版どうしでは引き継がれません。Android 版と Mac の間では「PC と同期」が使えます。うまくいかないときは、2 台が同じ Wi-Fi につながっているか、Mac の側で連携の道具が動いているかを確かめ、アプリの「PC と同期」の画面からペアリングをやり直してください。
+      </p>
+
+      <h2>プライバシー</h2>
+      <p>扱う情報は<a href="/privacy.html">プライバシーポリシー</a>に書いています。</p>
     </div>
   </main>
 </body>

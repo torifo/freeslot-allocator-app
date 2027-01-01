@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/router.dart';
 import '../../../app/theme.dart';
@@ -13,6 +14,13 @@ import '../../task_master/application/task_master_controller.dart';
 import '../../task_master/domain/task_models.dart';
 import '../application/week_overview.dart';
 import 'week_mini_card.dart';
+
+/// What the app is and how to report a problem, as a page anyone can read.
+const String aboutUrl = 'https://app.frelocator.riumu.net/about.html';
+
+/// Nothing recorded yet, so the numbers below would all be zero.
+bool _isFirstVisit(TaskMasterStateData taskData, DailyPlanStateData planData) =>
+    taskData.tasks.isEmpty && planData.plans.isEmpty;
 
 // ── Root widget ───────────────────────────────────────────────
 class HomeScreen extends ConsumerWidget {
@@ -73,11 +81,18 @@ class _NarrowHome extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            _TopBar(date: today),
+            _TopBar(
+              date: today,
+              firstVisit: _isFirstVisit(taskData, planData),
+            ),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
                 children: [
+                  if (_isFirstVisit(taskData, planData)) ...[
+                    const _WelcomeCard(),
+                    const SizedBox(height: 20),
+                  ],
                   _HeroCard(
                     date: today,
                     freeMinutes: freeMin,
@@ -140,6 +155,10 @@ class _WideHome extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          if (_isFirstVisit(taskData, planData)) ...[
+                            const _WelcomeCard(),
+                            const SizedBox(height: 24),
+                          ],
                           _HeroCard(
                             date: today,
                             freeMinutes: freeMin,
@@ -166,8 +185,9 @@ class _WideHome extends StatelessWidget {
 
 // ── Top bar (mobile) ──────────────────────────────────────────
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.date});
+  const _TopBar({required this.date, required this.firstVisit});
   final DateTime date;
+  final bool firstVisit;
 
   @override
   Widget build(BuildContext context) {
@@ -194,7 +214,7 @@ class _TopBar extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'おかえりなさい',
+                  firstVisit ? 'はじめまして' : 'おかえりなさい',
                   style: japaneseSerifTextStyle(
                     fontSize: 21,
                     fontWeight: FontWeight.w500,
@@ -704,6 +724,66 @@ class _StatTile extends StatelessWidget {
 }
 
 // ── Quick actions ─────────────────────────────────────────────
+class _WelcomeCard extends StatelessWidget {
+  const _WelcomeCard();
+
+  static const _steps = [
+    'タスクに、やることを書く',
+    '日次計画で、空いている時間を枠にする',
+    '枠にタスクを入れる',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    const body = TextStyle(fontSize: 14, height: 1.7, color: AppColors.ink2);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.cream,
+        borderRadius: BorderRadius.circular(14),
+        border: const Border.fromBorderSide(BorderSide(color: AppColors.line)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'やることを、今日の空いている時間に割り振るアプリです',
+            style: japaneseSerifTextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w500,
+              color: AppColors.ink,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 10),
+          for (final (i, step) in _steps.indexed)
+            Text('${i + 1}. $step', style: body),
+          const SizedBox(height: 10),
+          const Text('登録はいりません。記録は、この端末の中だけに残ります。', style: body),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              FilledButton(
+                onPressed: () => context.go('/tasks'),
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 46)),
+                child: const Text('タスクを書いてみる'),
+              ),
+              TextButton(
+                onPressed: () => launchUrl(Uri.parse(aboutUrl)),
+                style: TextButton.styleFrom(minimumSize: const Size(0, 46)),
+                child: const Text('使い方'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _QuickActions extends StatelessWidget {
   const _QuickActions();
 
@@ -731,6 +811,12 @@ class _QuickActions extends StatelessWidget {
       label: 'カテゴリ設定を開く',
       sub: 'カテゴリを管理する',
       route: '/categories',
+    ),
+    _Action(
+      icon: Icons.help_outline_rounded,
+      label: '使い方と不具合の報告',
+      sub: '説明のページを開く',
+      route: aboutUrl,
     ),
   ];
 
@@ -795,7 +881,9 @@ class _ActionRow extends StatelessWidget {
     return Column(
       children: [
         InkWell(
-          onTap: () => context.go(action.route),
+          onTap: () => action.route == aboutUrl
+              ? launchUrl(Uri.parse(aboutUrl))
+              : context.go(action.route),
           child: Container(
             constraints: const BoxConstraints(minHeight: 48),
             alignment: Alignment.centerLeft,
